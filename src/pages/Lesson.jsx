@@ -42,13 +42,33 @@ export default function Lesson({ course, index, progress, setProgress, go }) {
             {note.like && <section className="real"><h2>In real life</h2><p>{note.like}</p></section>}
           </div>
           {note.visual && <Visual key={`${course.id}-${index}`} spec={note.visual} code={note.code} />}
+          {note.image && (
+            <figure className="lesson-image">
+              <img src={note.image} alt={note.imageAlt || ''} />
+              <figcaption>Example architecture</figcaption>
+            </figure>
+          )}
           {!note.code && note.try && <p className="task"><b>Remember:</b> {note.try}</p>}
           {note.code && (
             <section className="example">
               <h2>{lang ? 'Try it yourself' : 'Example'}</h2>
-              {lang ? <Runner key={`${course.id}-${index}`} lang={lang} start={note.code} /> : <pre>{note.code}</pre>}
+              {note.before && (
+                <div className="code-pair" aria-label="Risky and safer code examples">
+                  <div className="code-sample risky"><small>Risky pattern · read only</small><pre>{note.before}</pre></div>
+                  <div className="code-sample safer"><small>Safer pattern</small><pre>{note.code}</pre></div>
+                </div>
+              )}
+              {lang ? <Runner key={`${course.id}-${index}`} lang={lang} start={note.demo || note.code} /> : <pre>{note.code}</pre>}
               {note.out && <div className="output"><small>What you will see</small><pre>{note.out}</pre></div>}
               {note.try && <p className="task"><b>Your turn:</b> {note.try}</p>}
+            </section>
+          )}
+          {note.links?.length > 0 && (
+            <section className="lesson-links">
+              <h2>Official guides</h2>
+              <ul>{note.links.map(([label, url]) => (
+                <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a></li>
+              ))}</ul>
             </section>
           )}
         </>

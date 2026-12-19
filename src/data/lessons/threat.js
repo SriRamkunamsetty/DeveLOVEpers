@@ -36,6 +36,28 @@ L('Reports and sharing', 'Write for the reader: short and clear, with actions. S
 L('Threat hunting', 'Hunting means looking for hidden attackers before an alert appears. Start with a guess (hypothesis) or a trigger, search, learn and repeat. A hunting playbook writes down the steps.', 'Checking the house for termites before the furniture breaks.', ``, 'o:Make a guess or take a trigger>Search the data>Investigate what you find>Improve detection and write it down', {try:'IoC based hunting searches for known clues. Hypothesis driven hunting tests an idea. Intelligence driven hunting uses knowledge about real attackers.'}),
 L('Using intelligence in daily defence', 'A TIP (Threat Intelligence Platform) collects and connects intelligence. The SOC uses it to decide which alert comes first. Incident response (IR) uses it to understand the attacker. Python (with Pandas and APIs) automates the boring parts. If an APT targets your industry, check your exposure and strengthen defences.', 'Traffic updates help an ambulance choose the right road.', ``, 'f:Threat feed>Threat intelligence platform>Security tools block known bad items>SOC ranks alerts>Incident team responds faster'),
 L('Measuring and improving', 'KPIs (Key Performance Indicators) are numbers that show if the program helps. Measure impact, accuracy and timeliness, not only how much you produced. Feed the results back into planning.', 'Marks show what you learned, not how many pages you filled.', ``, 'v:Weak measure=number of reports,number of alerts,size of the team|Strong measure=attacks stopped early,correct warnings,time from warning to action', {try:'Now try the practice questions on the course page.'}),
+L('Project: turn sample logs into a brief', 'Use a tiny, made-up sign-in dataset to practise the full path from raw events to a decision. We standardise fields, count repeated failures, add sample-feed context and write a cautious next step. The IPs below are reserved for documentation and are not real threat indicators.', 'A SOC analyst sees repeated failed sign-ins to a finance admin account. The pattern deserves a check, but it could still be a shared campus address or an approved test.', `# Classroom-only sample events: (time, source IP, account, result)
+events = [
+    ("09:10", " 198.51.100.24 ", "admin", "FAILED"),
+    ("09:11", "198.51.100.24", "admin", "failed"),
+    ("09:12", "198.51.100.24", "admin", "failed"),
+    ("09:13", "198.51.100.24", "admin", "failed"),
+    ("09:14", "203.0.113.5", "asha", "success"),
+]
+
+failures = {}
+for _, raw_ip, _, raw_result in events:
+    ip = raw_ip.strip().lower()
+    result = raw_result.strip().lower()
+    if result == "failed":
+        failures[ip] = failures.get(ip, 0) + 1
+
+sample_context = {"198.51.100.24": "training feed match (fictional)"}
+for ip, count in failures.items():
+    if count >= 3:
+        context = sample_context.get(ip, "no sample-feed match")
+        print(f"Review {ip}: {count} failed logins; {context}")
+        print("Next: compare VPN and MFA logs; confirm before blocking.")`, 'f:Raw sign-in events>Normalize and remove noise>Count repeated patterns>Add source context>Write a careful next step', { run: 'python', out: 'Review 198.51.100.24: 4 failed logins; training feed match (fictional)\nNext: compare VPN and MFA logs; confirm before blocking.', try: 'Change the threshold from 3 to 5. Does the candidate still appear? Explain why a feed match alone is not enough to block the address.' }),
 ],
 'net-basics': [
 L('IP addresses', 'Every device on a network has an address, called an IP address. Data uses it to reach the right place.', 'A house address for letters.', ``, 'f:Your phone has an address>It sends data to another address>Routers pass it along>The server receives it'),

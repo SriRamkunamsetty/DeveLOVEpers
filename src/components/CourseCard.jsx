@@ -1,4 +1,11 @@
+import kotlinArt from '../assets/kotlin-android.svg'
+import flutterArt from '../assets/flutter.svg'
+import awsArt from '../assets/cloud-aws-cover.svg'
+import gcpArt from '../assets/cloud-gcp-cover.svg'
+import azureArt from '../assets/cloud-azure-cover.svg'
+
 const GLYPH = { Web: '</>', AI: '✦', Security: '⛨', Data: '▥', Programming: '{ }', Cloud: '☁', Career: '↗' }
+const ART = { 'kotlin-android': kotlinArt, flutter: flutterArt, 'aws-cloud': awsArt, 'gcp-cloud': gcpArt, 'azure-cloud': azureArt }
 
 export default function CourseCard({ course, progress, open, i = 0 }) {
   const tilt = (e) => {
@@ -15,7 +22,9 @@ export default function CourseCard({ course, progress, open, i = 0 }) {
     <button className={`card tone-${i % 3}`} data-flip={course.id} style={{ '--i': Math.min(i, 12) }}
       onClick={(e) => open(course.id, e.currentTarget)} onPointerMove={tilt} onPointerLeave={reset}>
       <span className="face">
-        <span className="cover"><em>{GLYPH[course.category] || '★'}</em><i /></span>
+        <span className="cover">{ART[course.id]
+          ? <img className="course-illustration" src={ART[course.id]} alt="" />
+          : <><em>{GLYPH[course.category] || '★'}</em><i /></>}</span>
         <span className="tag">{course.category} · {course.notes && !course.custom ? 'Zero to advanced' : course.level}</span>
         <strong>{course.title}</strong>
         <span className="sum">{course.summary}</span>

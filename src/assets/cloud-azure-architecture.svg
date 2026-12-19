@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-label="Azure product API architecture">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#20382c"/><stop offset="1" stop-color="#101e18"/></linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#55d6dc"/></marker>
+  </defs>
+  <rect width="900" height="330" rx="20" fill="url(#bg)"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="30" y="39" fill="#f3eddf" font-size="22" font-weight="700">Azure product API</text>
+    <text x="30" y="63" fill="#a8b9ad" font-size="14">Example architecture</text>
+    <g stroke="#55d6dc" stroke-width="3" fill="none" marker-end="url(#arrow)">
+      <path d="M166 138h43"/><path d="M375 138h43"/><path d="M584 138h43"/>
+      <path d="M502 182v36h-93v25" stroke-dasharray="6 5"/>
+      <path d="M503 182v36h208v25" stroke-dasharray="6 5"/>
+    </g>
+    <g fill="#253f30" stroke="#638c70" stroke-width="2">
+      <rect x="24" y="94" width="142" height="88" rx="14"/>
+      <rect x="209" y="94" width="166" height="88" rx="14"/>
+      <rect x="418" y="94" width="166" height="88" rx="14"/>
+      <rect x="627" y="94" width="168" height="88" rx="14"/>
+      <rect x="306" y="244" width="206" height="62" rx="14"/>
+      <rect x="608" y="244" width="206" height="62" rx="14"/>
+    </g>
+    <g fill="#55d6dc" font-size="13" font-weight="700" letter-spacing="1">
+      <text x="40" y="119">CLIENT</text><text x="225" y="119">ENTRY</text><text x="434" y="119">COMPUTE</text><text x="643" y="119">DATA</text>
+      <text x="322" y="268">FILES</text><text x="624" y="268">OBSERVE</text>
+    </g>
+    <g fill="#f3eddf" font-size="18" font-weight="600">
+      <text x="40" y="151">App</text><text x="225" y="151">App Service</text><text x="434" y="151">Product API</text><text x="643" y="151">Azure SQL</text>
+      <text x="322" y="292">Blob Storage</text><text x="624" y="292">Azure Monitor</text>
+    </g>
+    <text x="36" y="276" fill="#a8b9ad" font-size="13">Dashed lines show supporting</text>
+    <text x="36" y="294" fill="#a8b9ad" font-size="13">data and telemetry flows.</text>
+  </g>
+</svg>
