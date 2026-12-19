@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import Chakra from '../components/Chakra.jsx'
 import Confetti from '../components/Confetti.jsx'
 import Practice from '../components/Practice.jsx'
@@ -6,14 +6,17 @@ import CourseCard from '../components/CourseCard.jsx'
 import { PRACTICE, WORDS, RELATED } from '../data/extras.js'
 import { levelOf } from '../store.js'
 import { useAuth } from '../lib/auth.jsx'
+import { useQuizSync } from '../lib/data.js'
 
 const ROW = 84
 const X = (i) => [30, 62, 86, 62, 30, 14][i % 6]
 
-export default function CourseDetail({ course, courses, progress, setProgress, go, open }) {
+export default function CourseDetail({ course, courses, progress, setProgress, go, open, onError }) {
   const [party, setParty] = useState(0)
-  const [pick, setPick] = useState(null)
-  const { session } = useAuth()
+  const { session, uid } = useAuth()
+  const quickList = useMemo(() => (course.quiz ? [course.quiz] : []), [course.quiz])
+  const quickQuiz = useQuizSync(uid, course.id, 'quick', quickList, onError)
+  const pick = quickQuiz.answers[0] ?? null
   const state = progress[course.id]
   const done = state?.done || []
   const total = course.lessons.length
@@ -90,7 +93,7 @@ export default function CourseDetail({ course, courses, progress, setProgress, g
           </div>
         </section>
 
-        {practice && <Practice key={course.id} id={course.id} list={practice} onPerfect={() => setParty((n) => n + 1)} />}
+        {practice && <Practice key={course.id} id={course.id} list={practice} onPerfect={() => setParty((n) => n + 1)} onError={onError} />}
 
         {!practice && course.quiz && (
           <section className="quiz">
@@ -99,14 +102,15 @@ export default function CourseDetail({ course, courses, progress, setProgress, g
             {course.quiz.options.map((o, i) => (
               <button key={o} disabled={pick !== null}
                 className={pick === null ? '' : i === course.quiz.answer ? 'right' : i === pick ? 'wrong' : ''}
-                onClick={() => { setPick(i); if (i === course.quiz.answer) setParty((n) => n + 1) }}>{o}</button>
+                onClick={() => { quickQuiz.saveAnswers({ 0: i }); if (i === course.quiz.answer) setParty((n) => n + 1) }}>{o}</button>
             ))}
             {pick !== null && (
               <p className="verdict" aria-live="polite">
                 {pick === course.quiz.answer ? 'Correct.' : 'Not quite. The right answer is highlighted.'}{' '}
-                <button className="link" onClick={() => setPick(null)}>Try again</button>
+                <button className="link" onClick={() => quickQuiz.saveAnswers({})}>Try again</button>
               </p>
             )}
+            {quickQuiz.status && <p className="hint sync-status" aria-live="polite">{quickQuiz.status}</p>}
           </section>
         )}
       </div>

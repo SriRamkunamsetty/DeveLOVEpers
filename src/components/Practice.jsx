@@ -1,15 +1,24 @@
-import { useState } from 'react'
-import { useSaved } from '../store.js'
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../lib/auth.jsx'
+import { useQuizSync } from '../lib/data.js'
 
 const SET = 10
 
-// Question practice in small sets. Answers are remembered in this browser.
-export default function Practice({ id, list, onPerfect }) {
-  const [picks, setPicks] = useSaved(`dl-quiz-${id}`, {})
-  const [at, setAt] = useState(() => {
+// Question practice in small sets. Synced to Supabase when logged in, localStorage for guests.
+export default function Practice({ id, list, onPerfect, onError }) {
+  const { uid } = useAuth()
+  const { answers: picks, saveAnswers: setPicks, status, ready } = useQuizSync(uid, id, 'practice', list, onError)
+  const [at, setAt] = useState(0)
+  const positioned = useRef('')
+
+  useEffect(() => {
+    const key = `${uid || 'guest'}:${id}`
+    if (!ready || positioned.current === key) return
+    positioned.current = key
     const open = list.findIndex((_, i) => picks[i] === undefined)
-    return Math.max(0, open)
-  })
+    setAt(Math.max(0, open))
+  }, [ready, uid, id, list, picks])
+
   const [question, options, answer, why] = list[at]
   const pick = picks[at]
   const set = Math.floor(at / SET)
@@ -33,7 +42,7 @@ export default function Practice({ id, list, onPerfect }) {
   return (
     <section className="quiz practice">
       <h2>Practice questions</h2>
-      <p className="score">{list.length} questions · {tried.length} tried · {right} right</p>
+      <p className="score">{list.length} questions · {tried.length} tried · {right} right{status ? ` · ${status}` : ''}</p>
       <div className="score-bar" aria-hidden="true"><i style={{ width: `${(right / list.length) * 100}%` }} /></div>
       {sets > 1 && (
         <label className="set-pick">Set

@@ -6,9 +6,20 @@ const env = import.meta.env
 const URL_ = env.VITE_SUPABASE_URL || 'https://qtcvkzukzfnjkuiiplxu.supabase.co'
 const KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ue-HcwnMH9uNBH-iULzwgg_WgYN4sAQ'
 
+// TODO(security): Supabase JS stores PKCE session tokens in localStorage for static SPA hosting.
+// Move auth behind a BFF with HttpOnly/Secure/SameSite cookies if deploying with a dedicated backend.
 export const supabase = createClient(URL_, KEY, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 })
+
+// Detects missing table/column errors when migration 002 has not yet been applied in Supabase.
+export function isMissingSchema(error) {
+  if (!error) return false
+  const code = error.code || ''
+  const msg = error.message || String(error)
+  return code === 'PGRST205' || code === 'PGRST204' || code === '42P01' || code === '42703' ||
+    /schema cache|does not exist|could not find the (table|column)/i.test(msg)
+}
 
 // Plain English for the errors a person can actually meet
 export function explain(error) {
@@ -23,6 +34,7 @@ export function explain(error) {
   if (code === 'weak_password') return 'Choose a stronger password: at least 8 characters.'
   if (code === 'signup_disabled') return 'New sign ups are turned off.'
   if (code === '42501' || /row-level security|permission denied/i.test(msg)) return 'Your account is not allowed to do that.'
+  if (isMissingSchema(error)) return 'Database needs the latest Supabase migration (supabase/migrations/002_full_sync.sql).'
   if (/fetch|network|load failed/i.test(msg)) return 'Cannot reach the server. Check your internet and try again.'
   return msg
 }

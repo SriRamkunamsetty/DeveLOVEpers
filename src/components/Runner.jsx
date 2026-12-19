@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../lib/auth.jsx'
+import { useCodeDraft } from '../lib/data.js'
 
 // Runs lesson code inside the visitor's browser. Nothing is sent to a server.
 const SKULPT = 'https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/'
@@ -54,8 +56,9 @@ async function sql(code) {
   try { db.run(SEED); return db.exec(code) } finally { db.close() }
 }
 
-export default function Runner({ lang, start }) {
-  const [code, setCode] = useState(start)
+export default function Runner({ lang, start, courseId, lesson, onError }) {
+  const { uid } = useAuth()
+  const { code, updateCode, saveNow, resetCode, status } = useCodeDraft(uid, courseId, lesson, lang, start, onError)
   const [out, setOut] = useState(null)
   const [busy, setBusy] = useState(false)
   const worker = useRef(null)
@@ -65,12 +68,14 @@ export default function Runner({ lang, start }) {
 
   const run = async () => {
     stop()
+    saveNow(code)
     if (lang === 'html') return setOut({ page: PAGE + code, n: Date.now() })
     if (lang === 'js') {
       let lines = [], ran = false
       try {
         const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }))
         const w = (worker.current = new Worker(url))
+        URL.revokeObjectURL(url)
         setOut({ text: '' })
         w.onmessage = (e) => {
           if (e.data.ran) ran = true
@@ -91,10 +96,11 @@ export default function Runner({ lang, start }) {
   return (
     <div className="runner">
       <textarea id="code" aria-label="Code you can edit" spellCheck="false" value={code} rows={Math.min(18, code.split('\n').length + 1)}
-        onChange={(e) => setCode(e.target.value)} onKeyDown={keys} />
+        onChange={(e) => updateCode(e.target.value)} onKeyDown={keys} />
       <div className="row">
         <button className="btn" onClick={run} disabled={busy}>{busy ? 'Running…' : '▶ Run code'}</button>
-        <button className="link" onClick={() => { stop(); setCode(start); setOut(null) }}>Reset</button>
+        <button className="link" onClick={() => { stop(); resetCode(); setOut(null) }}>Reset</button>
+        {status && <small className="sync-status" aria-live="polite">{status}</small>}
       </div>
       {lang === 'sql' && <p className="hint">Practice tables: students (id, name, branch, city, marks) and fees (student_id, amount, paid).</p>}
       {out && (

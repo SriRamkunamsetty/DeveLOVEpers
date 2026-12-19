@@ -107,3 +107,4 @@
 .lesson-edit{border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .lesson-edit legend{font:800 1rem var(--display);padding:0 6px}
 .list small.date{display:block;margin-top:4px}
+.sync-status{color:var(--muted);font:500 .72rem var(--mono);margin:0}

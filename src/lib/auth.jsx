@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { supabase } from './supabase.js'
+import { supabase, isMissingSchema } from './supabase.js'
 
 const Ctx = createContext(null)
 export const useAuth = () => useContext(Ctx)
@@ -51,7 +51,13 @@ export function AuthProvider({ children }) {
     isAdmin: mine?.role === 'admin' && !mine.blocked,
     signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
     signUp: (email, password, name) => supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: here() } }),
-    signOut: () => supabase.auth.signOut({ scope: 'local' }),
+    signOut: async () => {
+      const res = await supabase.auth.signOut({ scope: 'local' })
+      setProfile(null)
+      setProfileError(null)
+      setSession(null)
+      return res
+    },
     sendReset: (email) => supabase.auth.resetPasswordForEmail(email, { redirectTo: `${here()}?reset=1` }),
     setPassword: async (password) => {
       const res = await supabase.auth.updateUser({ password })
@@ -63,6 +69,9 @@ export function AuthProvider({ children }) {
     },
     saveProfile: async (fields) => {
       const { data, error } = await supabase.from('profiles').update(fields).eq('id', uid).select().single()
+      if (error && isMissingSchema(error) && ('theme' in fields || 'last_route' in fields)) {
+        return { error: null }
+      }
       if (data) setProfile(data)
       return { error }
     },

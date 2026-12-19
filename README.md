@@ -51,8 +51,12 @@ Log out and log in again on the **Admin** tab. Nobody can make themselves admin 
 - **Admin:** Add course, live numbers, student list (search, pause, CSV download), replies to
   doubts, announcements, edit / hide / delete own courses.
 
-`supabase/schema.sql` holds all tables and rules. It is already applied to the project above;
-run it once only if you make a new Supabase project.
+`supabase/schema.sql` holds all tables and rules for a fresh Supabase project.
+For an existing project created with the original schema, run
+`supabase/migrations/002_full_sync.sql` once in the **Supabase SQL Editor** to enable cloud
+sync for quiz attempts (`quiz_attempts`), private code drafts (`code_drafts`), persistent
+certificates (`certificates`), theme preference (`profiles.theme`), and resume position
+(`profiles.last_route`).
 
 ## Where things live
 - `src/pages/`        Home, Jobs, JobDetail, Courses, CourseDetail, Lesson, Login, Learning, Studio, Admin
@@ -61,9 +65,8 @@ run it once only if you make a new Supabase project.
 - `src/styles.css`, `src/auth.css`   colours, layout and animations
 
 ## Limits
-- Visitors can read courses without logging in. Their progress stays in the browser and moves
-  to their account when they log in.
-- Practice-question answers are saved in the browser only.
+- Visitors can read courses without logging in. Their progress, notes, quiz answers and code
+  edits stay in the browser and move to their account automatically when they log in.
 - No video hosting.
 
 ## Deploy to Vercel

@@ -16,7 +16,7 @@ function Sure({ label, ask = 'Tap again to confirm', onYes, className = 'link da
 export default function Admin({ courses, allCourses, go, open, courseRows }) {
   const [tab, setTab] = useState('students')
   const [problem, setProblem] = useState('')
-  const stats = useLive('profiles,progress,activity,requests', () => supabase.rpc('admin_stats'))
+  const stats = useLive('profiles,progress,activity,requests,quiz_attempts,certificates', () => supabase.rpc('admin_stats'))
   const act = async (query, after) => {
     const { error } = await query
     setProblem(error ? explain(error) : '')
@@ -36,6 +36,12 @@ export default function Admin({ courses, allCourses, go, open, courseRows }) {
         <div className="tile"><strong>{s ? s.active_today : '…'}</strong><span>studied today</span></div>
         <div className="tile"><strong>{s ? s.lessons_done : '…'}</strong><span>lessons completed</span></div>
         <div className="tile"><strong>{s ? s.open_requests : '…'}</strong><span>{s?.open_requests === 1 ? 'doubt waiting' : 'doubts waiting'}</span></div>
+        {s && s.quiz_answered !== undefined && (
+          <div className="tile"><strong>{s.quiz_answered ? `${Math.round((s.quiz_correct / s.quiz_answered) * 100)}%` : '—'}</strong><span>quiz accuracy ({s.quiz_answered} answers)</span></div>
+        )}
+        {s && s.certificates_issued !== undefined && (
+          <div className="tile"><strong>{s.certificates_issued}</strong><span>{s.certificates_issued === 1 ? 'certificate issued' : 'certificates issued'}</span></div>
+        )}
       </div>
       <div className="row"><button className="btn" onClick={() => go('studio')}>+ Add a course</button></div>
 
@@ -70,12 +76,12 @@ function Meters({ title, rows, label, empty }) {
 const cell = (v) => { const t = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replaceAll('"', '""')}"` }
 
 function Students({ act }) {
-  const list = useLive('profiles,progress,activity', () => supabase.from('student_overview').select('*').order('created_at', { ascending: false }).limit(1000))
+  const list = useLive('profiles,progress,activity,quiz_attempts,certificates', () => supabase.from('student_overview').select('*').order('created_at', { ascending: false }).limit(1000))
   const [q, setQ] = useState('')
   const rows = (list.data || []).filter((p) => `${p.full_name} ${p.email} ${p.college} ${p.branch}`.toLowerCase().includes(q.trim().toLowerCase()))
 
   const download = () => {
-    const cols = ['full_name', 'email', 'college', 'branch', 'study_year', 'goal_role', 'lessons_done', 'courses_started', 'last_active', 'created_at', 'role', 'blocked']
+    const cols = ['full_name', 'email', 'college', 'branch', 'study_year', 'goal_role', 'lessons_done', 'courses_started', 'quiz_answered', 'quiz_correct', 'certificates_count', 'last_active', 'created_at', 'role', 'blocked']
     const csv = [cols.join(','), ...rows.map((p) => cols.map((c) => cell(p[c])).join(','))].join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
@@ -98,7 +104,12 @@ function Students({ act }) {
               <strong>{p.full_name || 'No name yet'}</strong> <small>{p.email}</small>{' '}
               {p.role === 'admin' ? <span className="chip-role admin">Admin</span> : p.blocked ? <span className="tag-bad">Paused</span> : null}
               <p><small>{[p.college, p.branch, p.study_year].filter(Boolean).join(' · ') || 'No college details'}{p.goal_role ? ` · Goal: ${roleName(p.goal_role)}` : ''}</small></p>
-              <p>{p.lessons_done} {p.lessons_done === 1 ? 'lesson' : 'lessons'} in {p.courses_started} {p.courses_started === 1 ? 'course' : 'courses'} · last studied {p.last_active ? when(p.last_active) : 'never'} · joined {when(p.created_at)}</p>
+              <p>
+                {p.lessons_done} {p.lessons_done === 1 ? 'lesson' : 'lessons'} in {p.courses_started} {p.courses_started === 1 ? 'course' : 'courses'}
+                {p.quiz_answered > 0 ? ` · quiz ${p.quiz_correct}/${p.quiz_answered}` : ''}
+                {p.certificates_count > 0 ? ` · ${p.certificates_count} ${p.certificates_count === 1 ? 'cert' : 'certs'}` : ''}
+                {' '}· last studied {p.last_active ? when(p.last_active) : 'never'} · joined {when(p.created_at)}
+              </p>
               {p.role !== 'admin' && (
                 <Sure label={p.blocked ? 'Resume account' : 'Pause account'} className={p.blocked ? 'link' : 'link danger'}
                   onYes={() => act(supabase.from('profiles').update({ blocked: !p.blocked }).eq('id', p.id), list.refresh)} />

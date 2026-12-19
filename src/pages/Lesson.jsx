@@ -6,7 +6,7 @@ import Notes from '../components/Notes.jsx'
 import { RUNS } from '../data/lessons/index.js'
 import { levelOf } from '../store.js'
 
-export default function Lesson({ course, index, progress, setProgress, go }) {
+export default function Lesson({ course, index, progress, setProgress, go, onError }) {
   const [party, setParty] = useState(false)
   const note = course.notes?.[index]
   const total = course.lessons.length
@@ -58,7 +58,7 @@ export default function Lesson({ course, index, progress, setProgress, go }) {
                   <div className="code-sample safer"><small>Safer pattern</small><pre>{note.code}</pre></div>
                 </div>
               )}
-              {lang ? <Runner key={`${course.id}-${index}`} lang={lang} start={note.demo || note.code} /> : <pre>{note.code}</pre>}
+              {lang ? <Runner key={`${course.id}-${index}`} lang={lang} start={note.demo || note.code} courseId={course.id} lesson={index} onError={onError} /> : <pre>{note.code}</pre>}
               {note.out && <div className="output"><small>What you will see</small><pre>{note.out}</pre></div>}
               {note.try && <p className="task"><b>Your turn:</b> {note.try}</p>}
             </section>

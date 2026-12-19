@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import CourseCard from '../components/CourseCard.jsx'
 import Chakra from '../components/Chakra.jsx'
 import Certificate from '../components/Certificate.jsx'
 import { roleProgress } from '../components/RoleGrid.jsx'
 import { ROLES } from '../data/roles.js'
 import { useAuth } from '../lib/auth.jsx'
-import { useLive } from '../lib/data.js'
+import { useCertificates, useLive } from '../lib/data.js'
 import { supabase, explain } from '../lib/supabase.js'
 
 const dayKey = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(date)
@@ -21,12 +21,27 @@ function streak(days) {
 }
 
 export default function Learning({ courses, progress, days, open, go }) {
-  const { session, profile, profileError, loadProfile } = useAuth()
+  const { session, uid, profile, profileError, loadProfile } = useAuth()
+  const quizSummary = useLive('quiz_attempts', () => supabase.from('quiz_attempts').select('answered_count, correct_count').eq('user_id', uid), [uid], !!uid)
   const doneIn = (c) => (progress[c.id]?.done || []).filter((i) => i < c.lessons.length).length
   const mine = courses.filter((c) => progress[c.id])
   const finished = mine.filter((c) => doneIn(c) >= c.lessons.length)
   const lessons = mine.reduce((n, c) => n + doneIn(c), 0)
   const ordered = [...mine].sort((a, b) => (doneIn(a) >= a.lessons.length) - (doneIn(b) >= b.lessons.length))
+  const quizRows = Array.isArray(quizSummary.data) ? quizSummary.data : []
+  const quizAnswered = quizRows.reduce((n, r) => n + (r.answered_count || 0), 0)
+  const quizCorrect = quizRows.reduce((n, r) => n + (r.correct_count || 0), 0)
+  const resumeLabel = (() => {
+    const r = profile?.last_route || ''
+    if (r.startsWith('learn-')) {
+      const [cid, idx] = r.slice(6).split('--')
+      const c = courses.find((x) => x.id === cid)
+      return c && c.lessons[Number(idx)] ? `${c.title} · Lesson ${Number(idx) + 1}` : null
+    }
+    if (r.startsWith('course-')) return courses.find((x) => `course-${x.id}` === r)?.title || null
+    if (r.startsWith('job-')) return ROLES.find((x) => `job-${x.id}` === r)?.title || null
+    return null
+  })()
 
   return (
     <section className="wrap block page">
@@ -38,6 +53,12 @@ export default function Learning({ courses, progress, days, open, go }) {
           <button className="btn" onClick={() => go('login')}>Log in or register</button>
         </div>
       )}
+      {resumeLabel && (
+        <div className="invite">
+          <p><b>Pick up where you left off:</b> {resumeLabel}</p>
+          <button className="btn ghost" onClick={() => go(profile.last_route)}>Resume →</button>
+        </div>
+      )}
       {profileError && <p className="problem">Your profile did not load. <button className="link" onClick={loadProfile}>Try again</button></p>}
       {profile?.blocked && <p className="problem">Your account is paused by the admin. You can read lessons, but nothing new is saved.</p>}
 
@@ -46,6 +67,7 @@ export default function Learning({ courses, progress, days, open, go }) {
         <div className="tile"><strong>{mine.length}</strong><span>{mine.length === 1 ? 'course started' : 'courses started'}</span></div>
         <div className="tile"><strong>{finished.length}</strong><span>{finished.length === 1 ? 'course finished' : 'courses finished'}</span></div>
         {session && <div className="tile"><strong>{streak(days)}</strong><span>day streak</span></div>}
+        {session && quizAnswered > 0 && <div className="tile"><strong>{Math.round((quizCorrect / quizAnswered) * 100)}%</strong><span>quiz score ({quizCorrect}/{quizAnswered})</span></div>}
       </div>
 
       {profile && (
@@ -195,23 +217,39 @@ function Ask() {
 }
 
 function Certificates({ list, name }) {
+  const { uid } = useAuth()
+  const { certs, ensureCertificate, missing } = useCertificates(uid, !!name)
   const [show, setShow] = useState(null)
   const course = list.find((c) => c.id === show)
+  const cert = course ? certs[course.id] : null
+  const openCert = async (c) => {
+    if (show === c.id) return setShow(null)
+    setShow(c.id)
+    if (name) await ensureCertificate(c.id, c.title, name)
+  }
   return (
     <div className="panel-card">
       <h2>My certificates</h2>
       {!list.length ? <p className="sub">Finish every lesson of a course to get its certificate.</p>
         : !name ? <p className="sub">Add your name in “My details” to make certificates.</p> : (
           <ul className="list">
-            {list.map((c) => (
-              <li key={c.id}>
-                <Chakra size={20} /> <strong>{c.title}</strong>{' '}
-                <button className="link" onClick={() => setShow(show === c.id ? null : c.id)}>{show === c.id ? 'Close' : 'View'}</button>
-              </li>
-            ))}
+            {list.map((c) => {
+              const record = certs[c.id]
+              return (
+                <li key={c.id}>
+                  <Chakra size={20} /> <strong>{c.title}</strong>{' '}
+                  <button className="link" onClick={() => openCert(c)}>{show === c.id ? 'Close' : 'View'}</button>
+                  {record && <small className="date">ID: {record.certificate_code} · Issued {when(record.issued_at)}</small>}
+                </li>
+              )
+            })}
           </ul>
         )}
-      {course && name && <Certificate key={course.id} name={name} course={course.title} />}
+      {missing && name && list.length > 0 && <p className="hint">Run migration 002 to save permanent certificate IDs in Supabase.</p>}
+      {course && name && (
+        <Certificate key={`${course.id}-${cert?.certificate_code || 'new'}`} name={name} course={course.title}
+          certificateCode={cert?.certificate_code} issuedAt={cert?.issued_at} />
+      )}
     </div>
   )
 }
@@ -219,12 +257,19 @@ function Certificates({ list, name }) {
 function Profile() {
   const { profile, saveProfile, session } = useAuth()
   const [form, setForm] = useState({ full_name: profile.full_name, college: profile.college, branch: profile.branch, study_year: profile.study_year })
+  const [dirty, setDirty] = useState(false)
   const [note, setNote] = useState('')
-  const field = (name, max) => ({ id: name, maxLength: max, value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) })
+  useEffect(() => {
+    if (dirty) return
+    setForm({ full_name: profile.full_name, college: profile.college, branch: profile.branch, study_year: profile.study_year })
+  }, [profile.full_name, profile.college, profile.branch, profile.study_year, dirty])
+  const field = (name, max) => ({ id: name, maxLength: max, value: form[name], onChange: (e) => { setDirty(true); setNote(''); setForm({ ...form, [name]: e.target.value }) } })
   const save = async (e) => {
     e.preventDefault()
     const { error } = await saveProfile(Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()])))
-    setNote(error ? explain(error) : 'Saved.')
+    if (error) return setNote(explain(error))
+    setDirty(false)
+    setNote('Saved to cloud.')
   }
   return (
     <div className="panel-card">

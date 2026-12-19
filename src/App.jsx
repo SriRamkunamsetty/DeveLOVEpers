@@ -44,6 +44,7 @@ export default function App() {
   const current = useRef(route)
   const timers = useRef([])
   const cameFrom = useRef('')
+  const savedRoute = useRef('')
   const added = (courseRows.data || []).map(toCourse)
   const courses = [...COURSES, ...added.filter((c) => c.published)]
   const allCourses = [...COURSES, ...added]
@@ -93,10 +94,41 @@ export default function App() {
     return () => clearTimeout(t)
   }, [toast])
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('dl-theme')
+      if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved
+    } catch { /* storage blocked */ }
+  }, [])
+
+  // Apply the user's cloud-saved theme preference on login or remote change.
+  useEffect(() => {
+    const t = auth.profile?.theme
+    if (t === 'light' || t === 'dark') {
+      document.documentElement.dataset.theme = t
+      try { localStorage.setItem('dl-theme', t) } catch { /* storage blocked */ }
+    }
+  }, [auth.profile?.theme])
+
+  // Persist the learner's last visited course, lesson, or job path to Supabase.
+  useEffect(() => {
+    if (!auth.uid || !auth.profile) { savedRoute.current = ''; return }
+    if (!/^(course-|learn-|job-)/.test(route)) return
+    if (auth.profile.last_route === route || savedRoute.current === route) return
+    const t = setTimeout(() => {
+      savedRoute.current = route
+      auth.saveProfile({ last_route: route })
+    }, 1200)
+    return () => clearTimeout(t)
+  }, [auth.uid, auth.profile, route])
+
   const toggleTheme = () => {
     const root = document.documentElement
     const dark = root.dataset.theme ? root.dataset.theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
-    root.dataset.theme = dark ? 'light' : 'dark'
+    const next = dark ? 'light' : 'dark'
+    root.dataset.theme = next
+    try { localStorage.setItem('dl-theme', next) } catch { /* storage blocked */ }
+    if (auth.uid && auth.profile) auth.saveProfile({ theme: next })
   }
 
   const course = route.startsWith('course-') ? allCourses.find((x) => `course-${x.id}` === route) : null
@@ -133,8 +165,8 @@ export default function App() {
         ? <Admin courses={courses} allCourses={allCourses} go={go} open={(id) => open(id)} courseRows={courseRows} />
         : <Studio key={editing?.id || 'new'} allCourses={allCourses} editing={editing} go={go} courseRows={courseRows} />
     }
-    if (learning) return <Lesson course={learning} index={Number(learnNo)} progress={progress} setProgress={setProgress} go={go} />
-    if (course) return <CourseDetail key={course.id} course={course} courses={courses} progress={progress} setProgress={setProgress} go={go} open={(id) => open(id)} />
+    if (learning) return <Lesson course={learning} index={Number(learnNo)} progress={progress} setProgress={setProgress} go={go} onError={setToast} />
+    if (course) return <CourseDetail key={course.id} course={course} courses={courses} progress={progress} setProgress={setProgress} go={go} open={(id) => open(id)} onError={setToast} />
     if (role) return <JobDetail key={role.id} role={role} courses={courses} progress={progress} go={go} open={(id) => open(id)} />
     if (page === 'jobs') return <Jobs {...shared} />
     if (page === 'courses') return <Courses {...shared} filter={filter} setFilter={setFilter} />

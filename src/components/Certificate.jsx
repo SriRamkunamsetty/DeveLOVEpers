@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 
 // Draws the certificate on a canvas so it can be saved as a picture
-export default function Certificate({ name, course }) {
+export default function Certificate({ name, course, certificateCode, issuedAt }) {
   const canvas = useRef(null)
   const [url, setUrl] = useState('')
 
   useEffect(() => {
     const el = canvas.current, g = el.getContext('2d')
     const W = 1600, H = 1130
+    const date = issuedAt ? new Date(issuedAt) : new Date()
     const text = (t, y, font, colour = '#0b0f0e') => {
       g.font = font; g.fillStyle = colour; g.textAlign = 'center'
       let size = Number(font.match(/(\d+)px/)[1])
@@ -30,9 +31,10 @@ export default function Certificate({ name, course }) {
     text(name, 670, '800 92px Outfit, sans-serif', '#c25a05')
     text('finished every lesson of the course', 760, '400 34px sans-serif', '#5d625c')
     text(course, 850, '700 56px Outfit, sans-serif')
-    text(`Issued on ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`, 970, '400 30px sans-serif', '#5d625c')
+    text(`Issued on ${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`, 955, '400 30px sans-serif', '#5d625c')
+    if (certificateCode) text(`Certificate ID: ${certificateCode}`, 1010, '500 24px monospace', '#0b2a7a')
     setUrl(el.toDataURL('image/png'))
-  }, [name, course])
+  }, [name, course, certificateCode, issuedAt])
 
   return (
     <div className="stack">
