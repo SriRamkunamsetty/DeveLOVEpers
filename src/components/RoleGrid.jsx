@@ -1,4 +1,5 @@
 import { ROLES, ROLE_GROUPS } from '../data/roles.js'
+import { ROLE_ART } from '../data/artwork.js'
 
 // How far the learner is through every lesson of a role
 export function roleProgress(role, courses, progress) {
@@ -20,6 +21,7 @@ export default function RoleGrid({ courses, progress, go, group = 'All', only })
         const p = roleProgress(role, courses, progress)
         return (
           <button key={role.id} className={`role tone-${ROLE_GROUPS.indexOf(role.group) % 3}`} style={{ '--i': Math.min(i, 12) }} onClick={() => go(`job-${role.id}`)}>
+            {ROLE_ART[role.id] && <img className="role-art" src={ROLE_ART[role.id]} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
             <small>{role.group}</small>
             <strong>{role.title}</strong>
             <span>{role.what}</span>

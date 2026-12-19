@@ -5,6 +5,7 @@ import Landscape from '../components/Landscape.jsx'
 import ChakraWheel from '../components/ChakraWheel.jsx'
 import RoleGrid from '../components/RoleGrid.jsx'
 import { ROLES } from '../data/roles.js'
+import { PANEL_ART } from '../data/artwork.js'
 
 const PITCH = {
   Web: 'Pages, apps and APIs', Security: 'Defend apps, AI and networks', AI: 'Models, RAG and agents', Data: 'Queries, charts and insight',
@@ -68,6 +69,7 @@ export default function Home({ courses, progress, open, go, setFilter, logo }) {
                 onPointerEnter={(e) => e.pointerType === 'mouse' && setPanel(i)}
                 onFocus={() => setPanel(i)}
                 onClick={() => { if (panel === i) { setFilter(name); go('courses') } else setPanel(i) }}>
+                {PANEL_ART[name] && <img className="panel-art" src={PANEL_ART[name]} alt="" aria-hidden="true" />}
                 <strong>{name}</strong>
                 <span>{PITCH[name]}<br />{count} courses →</span>
               </button>
